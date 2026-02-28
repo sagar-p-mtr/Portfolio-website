@@ -1,39 +1,111 @@
-import React, { useState } from 'react'
+import React, { useState } from 'react';
+import Script from 'next/script';
 
-export default function Contact(){
-  const [status,setStatus] = useState<'idle'|'sending'|'sent'|'error'>('idle')
-  const handleSubmit = async (e: any) => {
-    e.preventDefault()
-    setStatus('sending')
-    const form = new FormData(e.target)
-    const res = await fetch('/api/contact',{method:'POST',body:JSON.stringify(Object.fromEntries(form as any)),headers:{'Content-Type':'application/json'}})
-    if(res.ok) setStatus('sent')
-    else setStatus('error')
-  }
+export default function Contact() {
+  const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+
+  // EmailJS sendMail function
+  const sendMail = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setStatus('sending');
+    // @ts-ignore
+    if (!window.emailjs) {
+      setStatus('error');
+      alert('EmailJS not loaded');
+      return;
+    }
+    // @ts-ignore
+    window.emailjs
+      .send(
+        'service_xwkmzks', // Service ID
+        'template_phr784e', // Template ID (corrected)
+        {
+          name: (document.getElementById('name') as HTMLInputElement)?.value,
+          email: (document.getElementById('email') as HTMLInputElement)?.value,
+          service: (document.getElementById('service') as HTMLInputElement)?.value,
+          message: (document.getElementById('message') as HTMLInputElement)?.value,
+        }
+      )
+      .then(() => {
+        setStatus('sent');
+        alert('Message Sent Successfully ✅');
+      })
+      .catch((error: any) => {
+        setStatus('error');
+        alert('Failed ❌ Check console');
+        console.log(error);
+      });
+  };
 
   return (
     <section id="contact" className="py-10">
+      <Script
+        src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js"
+        strategy="afterInteractive"
+        onLoad={() => {
+          // @ts-ignore
+          if (window.emailjs) window.emailjs.init('qqWApa1fmseywQPd4'); // Updated public key
+        }}
+      />
       <div className="container">
         <h2 className="text-2xl font-semibold">Get In Touch</h2>
         <p className="text-sm text-slate-400 mt-2">Have a project in mind or want to collaborate? Fill out the form below and I'll get back to you soon!</p>
-        
+
         <div className="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Contact Form */}
-          <form className="lg:col-span-2 panel" onSubmit={handleSubmit}>
-            <label className="block">Full Name<input name="name" required placeholder="Your name" className="w-full p-2 border border-slate-600 bg-slate-800/50 text-slate-200 rounded mt-1 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50"/></label>
-            <label className="block mt-3">Email Address<input name="email" type="email" required placeholder="your.email@example.com" className="w-full p-2 border border-slate-600 bg-slate-800/50 text-slate-200 rounded mt-1 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50"/></label>
-            <label className="block mt-3">Service Interest<select name="service" className="w-full p-2 border border-slate-600 bg-slate-700 text-white rounded mt-1 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50">
-              <option value="">Select a service</option>
-              <option value="web">Web Development</option>
-              <option value="resume">Resume Format</option>
-              <option value="general">General Enquiry</option>
-            </select></label>
-            <label className="block mt-3">Message<textarea name="message" rows={5} required placeholder="Tell me about your project or needs..." className="w-full p-2 border border-slate-600 bg-slate-800/50 text-slate-200 rounded mt-1 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50"/></label>
+          <form className="lg:col-span-2 panel" onSubmit={sendMail}>
+            <label className="block">
+              Full Name
+              <input
+                id="name"
+                name="name"
+                required
+                placeholder="Your name"
+                className="w-full p-2 border border-slate-600 bg-slate-800/50 text-slate-200 rounded mt-1 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+              />
+            </label>
+            <label className="block mt-3">
+              Email Address
+              <input
+                id="email"
+                name="email"
+                type="email"
+                required
+                placeholder="your.email@example.com"
+                className="w-full p-2 border border-slate-600 bg-slate-800/50 text-slate-200 rounded mt-1 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+              />
+            </label>
+            <label className="block mt-3">
+              Service Interest
+              <select
+                id="service"
+                name="service"
+                className="w-full p-2 border border-slate-600 bg-slate-700 text-white rounded mt-1 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+              >
+                <option value="">Select a service</option>
+                <option value="web">Web Development</option>
+                <option value="resume">Resume Format</option>
+                <option value="general">General Enquiry</option>
+              </select>
+            </label>
+            <label className="block mt-3">
+              Message
+              <textarea
+                id="message"
+                name="message"
+                rows={5}
+                required
+                placeholder="Tell me about your project or needs..."
+                className="w-full p-2 border border-slate-600 bg-slate-800/50 text-slate-200 rounded mt-1 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+              />
+            </label>
             <div className="mt-4">
-              <button className="btn-gradient" disabled={status==='sending'}>{status==='sending'?'Sending...':'Send Message'}</button>
+              <button className="btn-gradient" disabled={status === 'sending'}>
+                {status === 'sending' ? 'Sending...' : 'Send Message'}
+              </button>
             </div>
-            {status==='sent' && <p className="mt-2 text-green-400">Message sent — I will get back to you soon.</p>}
-            {status==='error' && <p className="mt-2 text-red-400">Something went wrong. Try again later.</p>}
+            {status === 'sent' && <p className="mt-2 text-green-400">Message sent — I will get back to you soon.</p>}
+            {status === 'error' && <p className="mt-2 text-red-400">Something went wrong. Try again later.</p>}
           </form>
 
           {/* Sidebar */}
@@ -42,15 +114,15 @@ export default function Contact(){
             <div className="panel">
               <h3 className="font-bold text-lg mb-4 text-blue-400">Connect With Me</h3>
               <div className="space-y-3">
-                <a 
-                  href="https://linkedin.com/in/sagar-p-526238330/" 
-                  target="_blank" 
+                <a
+                  href="https://linkedin.com/in/sagar-p-526238330/"
+                  target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-3 p-3 bg-slate-800/50 rounded hover:bg-slate-700/50 transition-all duration-300 hover:shadow-[0_0_15px_rgba(59,130,246,0.3)] group"
                 >
                   <div className="w-10 h-10 bg-blue-600 rounded flex items-center justify-center group-hover:scale-110 transition-transform">
                     <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
-                      <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
+                      <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
                     </svg>
                   </div>
                   <div className="flex-1">
